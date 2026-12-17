@@ -111,6 +111,9 @@ You can import the OpenAPI file into Postman, and then you can use the Postman c
 
 Regardless which tool you use, you need to first get an access token as described in the [Authentication](#authentication) section, and provide that in the `Authorization` header on all requests.
 
+The OpenAPI file is generated from the running API, so it is always current: it is the reference for every endpoint, field, filter
+and error response. The sections below cover only behaviour that spans several endpoints.
+
 ## Pagination and ordering
 
 
@@ -159,6 +162,32 @@ select field) is rejected with `400` and nothing is changed.
 
 Webhook payloads for systems and vendors include `customFields` as well, and changing only a custom field value sends an `UPDATE`.
 In a webhook payload `customFields` holds the values at the time of delivery; it is `null` if they could not be read.
+
+
+## Option fields
+
+Fields whose values come from a list the tenant maintains in Settings, such as a system's `labels`, `systemTypes`,
+`identityAccessManagement` and `accessibility`, are returned as objects with an `id` and a `text`. To write them, send the option's `id`;
+the `text` is only for display. As with custom fields, key your integration on ids: they stay the same when an option is renamed.
+
+
+## Read-only fields
+
+Fields marked `readOnly` in the OpenAPI file are set by Cerivo, not through the API. They are ignored when you create a resource
+with `POST`. A JSON Patch that changes one is rejected with `422` and nothing is changed, so you can send back a resource
+you read without removing them first.
+
+
+## Task status
+
+Tenants can rename task statuses and add their own, so a task carries two status fields:
+
+- __`statusId`__ is the task's exact status. `GET https://app.cerivo.com/pub/api/org/{{orgId}}/task-statuses` lists the statuses in
+  the tenant's order, with each one's `name` and the simplified `status` it maps to.
+- __`status`__ is that status simplified to `TODO`, `IN_PROGRESS` or `DONE`, for integrations that don't need the tenant's own statuses.
+  Every resolved status, such as Will not do, counts as `DONE`, and a status the tenant added counts as `IN_PROGRESS`.
+
+To change a task's status, send either field. When you send both, `statusId` wins.
 
 
 
