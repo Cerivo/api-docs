@@ -175,6 +175,24 @@ To change a task's status, send either field. When you send both, `statusId` win
 
 
 
+## Vendor sub-processors
+
+A vendor's sub-processors are listed in its `subprocessors`, one entry per sub-processor, each with the locations where it
+processes the vendor's data. Each sub-processor is itself a vendor record with `providerType` `SUBPROCESSOR`, so:
+
+- `GET /vendors` returns only `providerType` `VENDOR` records unless you ask for `providerType=SUBPROCESSOR`. Before
+  sub-processors were added to the API, it returned both kinds mixed together.
+- Vendor webhooks are sent only for `VENDOR` records. Adding, changing or removing a sub-processor sends an `UPDATE` for
+  the vendor it is listed under, carrying the new `subprocessors`.
+
+Add, change and remove sub-processors with the `/vendors/{id}/subprocessors` endpoints; `subprocessors` can't be changed
+with `PATCH`. A sub-processor can also be a vendor in its own right, or be listed under several vendors. Its locations
+belong to the vendor it is listed under and can always be changed, but its name and description can be changed only when
+no other vendor lists it and it is not a vendor in its own right (otherwise `422`). Removing it deletes its record only in
+that same case.
+
+
+
 ## Reference Documentation
 
 - JWT (rfc7519): https://datatracker.ietf.org/doc/html/rfc7519
