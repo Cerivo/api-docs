@@ -11,7 +11,7 @@ With that in hand you can [Authenticate](#authentication) to get an access token
 # Authentication
 
 The Cerivo API is accessed through REST resources, but before you can access those, you need an access token.
-You get that by either authenticating, or, if you already did that, by using a refresh token to get a new set of tokens.
+You get one by logging in with your API user, and you log in again when it expires.
 
 
 ## Log In / Authentication
@@ -33,7 +33,7 @@ The response will be like this:
 ```json
 {
     "accessToken": "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJvcmciOiJhcGlkZW1vIiwibmFtZSI6IkFQSSBVc2VyIiwiZXhwIjoxNzExNTMyODA2LCJ1c2VySWQiOiJlNTljN2MzNy1kOWViLTQ4MGUtYWUxZi1mYmU1MzE2MDQ2ZjYiLCJpYXQiOjE3MTE1MjkyMDYsIm9yZ0lkIjoiYWY2ZDBlNzAtMThmNS00MWNlLWI1YmItZGY3MDkzNThkNTIzIiwiZW1haWwiOiJhcGktcmVhZC1vbmx5LXVzZXIiLCJhdXRob3JpdGllcyI6W3siYXV0aG9yaXR5IjoiUkVBRF9PTkxZIn1dLCJtb2R1bGVzIjoie1wic3ViRG9tYWluXCI6XCJhcGlkZW1vXCIsXCJiZXRhRmVhdHVyZXNcIjpbXSxcIm1vZHVsZXNFbmFibGVkXCI6W1wiQVNTRVNTTUVOVFwiLFwiUFJPQ0VTU0lOR19BQ1RJVklUSUVTXCIsXCJSSVNLU19WMlwiLFwiVEFTS19UWVBFU1wiLFwiV1JfTE9HSU5cIixcIkdNQUlMXCJdLFwicXVlc3Rpb25uYWlyZVwiOntcInZlcnNpb25cIjoyfSxcImN1c3RvbWVyc1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJyaXNrc1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJyaXNrc1YyXCI6e1wiZW5hYmxlZFwiOnRydWV9LFwicHJlbWl1bVwiOntcImxhYmVsc1wiOmZhbHNlfSxcImF6dXJlXCI6e1wiZW5hYmxlZFwiOmZhbHNlfSxcImFkdmFuY2VkQ29udHJvbHNcIjp7XCJlbmFibGVkXCI6ZmFsc2V9LFwiZ29vZ2xlXCI6e1wiZ3N1aXRlXCI6ZmFsc2UsXCJnbWFpbFwiOnRydWUsXCJzc29cIjpmYWxzZX0sXCJncm91cE9yZ2FuaXphdGlvblwiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJraXRvc1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJjdXN0b21RdWVzdGlvbm5haXJlXCI6e1wiZW5hYmxlZFwiOmZhbHNlfSxcImdvdmVybmFuY2VcIjp7XCJlbmFibGVkXCI6dHJ1ZSxcImN1c3RvbVwiOmZhbHNlLFwiaXNvMjcwMDJcIjpmYWxzZSxcImlzbzI3NzAxXCI6ZmFsc2UsXCJpc2FlMzAwMFwiOmZhbHNlLFwiaXNvMjcwMDJfMjAyMlwiOmZhbHNlfSxcImNvbnRyYWN0c1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJzdWJwcm9jZXNzb3JcIjp7XCJlbmFibGVkXCI6ZmFsc2V9LFwiYXNzZXNzbWVudFwiOntcImVuYWJsZWRcIjp0cnVlfSxcInRvZG9UYXNrRXZhbHVhdGlvblwiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJ1dWlkXCI6XCJhZjZkMGU3MC0xOGY1LTQxY2UtYjViYi1kZjcwOTM1OGQ1MjNcIn0iLCJ1c2VybmFtZSI6bnVsbH0.9C46phmQ0acQu0fSO5YMLYaHeQHpYQHWiJuD4Ay0dRdFM_LIF2x9myOT7Tml2kKwCDDjMiqnlkjuT56fqAqz8g",
-    "refreshToken": "4f7d09a1-46cf-42ee-8783-00f1f3d43d33",
+    "refreshToken": null,
     "expiresInSeconds": 86400,
     "tokenType": "Bearer"
 }
@@ -55,35 +55,19 @@ The access token is a JWT (JSON Web Token). When you decode it (you can do that 
 ```
 JWTs are described in great detail in [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519), but the only thing you really need to use is the
 expiry time (the `exp` property). It is a Unix timestamp, and it tells when the token expires.
-Please do not make any requests with expired tokens. Before each request, check if the token is still valid, and if not, use the `refreshToken`
-to get a new one, as described below.
+Please do not make any requests with expired tokens. Before each request, check if the token is still valid, and if it is
+about to expire, log in again as described above.
 
-__`refreshToken`__ is for refreshing tokens as described in the next section.
+__`expiresInSeconds`__ tells for how long the access token is valid: 24 hours for an API user.
 
-__`expiresInSeconds`__ tells for how long the refresh token is valid.
+__`refreshToken`__ is always `null`. The API does not support refreshing tokens; a request with
+`"grant_type": "token_refresh"` is rejected with `400`.
 
-## Refreshing tokens
+## Keeping a token
 
-Access tokens have a relatively short validity period. When one expires you will need to get a fresh one using the `refreshToken` you received with
-the access token. Refresh tokens can be used only once. When you use one, you get both a new access token and a new refresh token.
-
-Token refresh is done using the same endpoint as authentication, but with `"grant_type": "token_refresh"`, so a request could look like this:
-`POST https://app.cerivo.com/pub/api/auth/token/org/445b9c97-b76e-4900-a9eb-5c5ad2ce3a5d`
-```json
-{
-    "grant_type": "token_refresh",
-    "refresh_token": "c5011b3f-b8e6-4a5e-b395-59c7a0c7329a"
-}
-```
-The response is identical to the authentication response:
-```json
-{
-    "accessToken": "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJvcmciOiJhcGlkZW1vIiwibmFtZSI6IkFQSSBVc2VyIiwiZXhwIjoxNzExNTM5NTU5LCJ1c2VySWQiOiJlNTljN2MzNy1kOWViLTQ4MGUtYWUxZi1mYmU1MzE2MDQ2ZjYiLCJpYXQiOjE3MTE1MzU5NTksIm9yZ0lkIjoiYWY2ZDBlNzAtMThmNS00MWNlLWI1YmItZGY3MDkzNThkNTIzIiwiZW1haWwiOiJhcGktcmVhZC1vbmx5LXVzZXIiLCJhdXRob3JpdGllcyI6W3siYXV0aG9yaXR5IjoiUkVBRF9PTkxZIn1dLCJtb2R1bGVzIjoie1wic3ViRG9tYWluXCI6XCJhcGlkZW1vXCIsXCJiZXRhRmVhdHVyZXNcIjpbXSxcIm1vZHVsZXNFbmFibGVkXCI6W1wiQVNTRVNTTUVOVFwiLFwiUFJPQ0VTU0lOR19BQ1RJVklUSUVTXCIsXCJSSVNLU19WMlwiLFwiVEFTS19UWVBFU1wiLFwiV1JfTE9HSU5cIixcIkdNQUlMXCJdLFwicXVlc3Rpb25uYWlyZVwiOntcInZlcnNpb25cIjoyfSxcImN1c3RvbWVyc1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJyaXNrc1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJyaXNrc1YyXCI6e1wiZW5hYmxlZFwiOnRydWV9LFwicHJlbWl1bVwiOntcImxhYmVsc1wiOmZhbHNlfSxcImF6dXJlXCI6e1wiZW5hYmxlZFwiOmZhbHNlfSxcImFkdmFuY2VkQ29udHJvbHNcIjp7XCJlbmFibGVkXCI6ZmFsc2V9LFwiZ29vZ2xlXCI6e1wiZ3N1aXRlXCI6ZmFsc2UsXCJnbWFpbFwiOnRydWUsXCJzc29cIjpmYWxzZX0sXCJncm91cE9yZ2FuaXphdGlvblwiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJraXRvc1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJjdXN0b21RdWVzdGlvbm5haXJlXCI6e1wiZW5hYmxlZFwiOmZhbHNlfSxcImdvdmVybmFuY2VcIjp7XCJlbmFibGVkXCI6dHJ1ZSxcImN1c3RvbVwiOmZhbHNlLFwiaXNvMjcwMDJcIjpmYWxzZSxcImlzbzI3NzAxXCI6ZmFsc2UsXCJpc2FlMzAwMFwiOmZhbHNlLFwiaXNvMjcwMDJfMjAyMlwiOmZhbHNlfSxcImNvbnRyYWN0c1wiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJzdWJwcm9jZXNzb3JcIjp7XCJlbmFibGVkXCI6ZmFsc2V9LFwiYXNzZXNzbWVudFwiOntcImVuYWJsZWRcIjp0cnVlfSxcInRvZG9UYXNrRXZhbHVhdGlvblwiOntcImVuYWJsZWRcIjpmYWxzZX0sXCJ1dWlkXCI6XCJhZjZkMGU3MC0xOGY1LTQxY2UtYjViYi1kZjcwOTM1OGQ1MjNcIn0iLCJ1c2VybmFtZSI6bnVsbH0.IQ9TCweNXnbvJhm0RAxgg57-J6QfMAcRWRPVUYpZlccm-cBTmlNWL9ewaV8B7W4qASLulYMExRFFI3a8UZRCiQ",
-    "refreshToken": "30262ac2-1332-411d-9bee-3fa5c54ef875",
-    "expiresInSeconds": 86400,
-    "tokenType": "Bearer"
-}
-```
+Reuse one access token for all your requests until it is about to expire, and then log in again. Keep the token in one
+place that all parts of your integration share, and log in from there: if several workers log in as the same API user
+at the same moment, some of those logins can fail.
 
 ## Changing password
 
