@@ -113,6 +113,31 @@ __`sort`__:
 Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
 
 
+## List filters
+
+List endpoints such as `GET /systems` take filters as query parameters. To give a filter several
+values, repeat the parameter; a resource matches when it has any of them. When you combine filters, a resource must match
+every one:
+
+`GET https://app.cerivo.com/pub/api/org/{{orgId}}/systems?systemTypeIds={{typeA}}&systemTypeIds={{typeB}}&lifecycleStages=ACTIVE`
+
+returns the active systems that have type A or type B (or both).
+
+
+## Errors
+
+Check the status code first. When Cerivo refuses a request for a reason you can fix, such as a `400` for an unknown option
+id or a `422` for a change to a read-only field, the response body is a short explanation in plain text
+(`Content-Type: text/plain`), for example:
+
+```
+Patching failed. Must not change 'id'.
+```
+
+Show or log the text, but don't parse it: the wording can change. Other errors, and every `5xx`, have a generic body with
+a `requestId`; please quote it when you contact Cerivo about the error.
+
+
 
 ## Custom fields
 
@@ -153,6 +178,16 @@ In a webhook payload `customFields` holds the values at the time of delivery; it
 Fields whose values come from a list the tenant maintains in Settings, such as a system's `labels`, `systemTypes`,
 `identityAccessManagement` and `accessibility`, are returned as objects with an `id` and a `text`. To write them, send the option's `id`;
 the `text` is only for display. As with custom fields, key your integration on ids: they stay the same when an option is renamed.
+
+To turn ids into names, or to find the id to send, read the option lists:
+
+- `GET https://app.cerivo.com/pub/api/org/{{orgId}}/settings` lists the option lists the API serves, each with the fields that use it.
+- `GET https://app.cerivo.com/pub/api/org/{{orgId}}/settings/{{key}}`, for example `/settings/vendor-types`, returns the options of
+  one list in the tenant's order.
+
+Company and department ids work the same way. `GET /companies` lists the tenant's companies, which `companyIds` point at.
+`GET /departments` lists their departments, which `scopeDepartmentIds` point at. The `departments` field of systems,
+vendors and risks is an option list instead: read it with `GET /settings/departments`.
 
 
 ## Read-only fields
